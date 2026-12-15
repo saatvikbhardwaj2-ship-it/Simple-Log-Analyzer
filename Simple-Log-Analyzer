@@ -1,0 +1,52 @@
+"""
+Simple Log Analyzer
+Reads a text log file and counts important security events,
+such as failed logins, successful logins, and errors.
+"""
+import os
+from collections import Counter
+
+# Keywords to look for, and the label to report for each
+EVENTS = {
+    "Failed login": "failed login",
+    "Successful login": "accepted password",
+    "Error": "error",
+    "Warning": "warning",
+}
+
+
+def analyze_log(log_path):
+    if not os.path.isfile(log_path):
+        print(f"Error: log file '{log_path}' not found.")
+        return
+
+    counts = Counter()
+    failed_by_ip = Counter()
+
+    with open(log_path, encoding="utf-8", errors="ignore") as log:
+        for line in log:
+            lowered = line.lower()
+            for label, keyword in EVENTS.items():
+                if keyword in lowered:
+                    counts[label] += 1
+
+            # Count failed attempts by IP address, if the line has one
+            if "failed login" in lowered and "from" in lowered:
+                parts = line.split("from")
+                ip = parts[-1].strip().split()[0]
+                failed_by_ip[ip] += 1
+
+    print("Event summary")
+    print("-------------")
+    for label in EVENTS:
+        print(f"{label}: {counts[label]}")
+
+    if failed_by_ip:
+        print("\nFailed logins by IP address:")
+        for ip, count in failed_by_ip.most_common(5):
+            print(f"  {ip}: {count}")
+
+
+if __name__ == "__main__":
+    path = input("Enter the log file path: ").strip()
+    analyze_log(path)
